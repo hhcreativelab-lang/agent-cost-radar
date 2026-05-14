@@ -1,0 +1,63 @@
+{
+  "name": "@aimayak/acr-sdk",
+  "version": "0.1.0",
+  "description": "Track LLM usage and cost across agents, projects, and providers.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": [
+    "llm",
+    "cost",
+    "tracking",
+    "observability",
+    "anthropic",
+    "openai",
+    "claude",
+    "gpt"
+  ],
+  "author": "AI MAYAK",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hhcreativelab-lang/agent-cost-radar.git",
+    "directory": "projects/agent-cost-radar/sdk/javascript"
+  },
+  "bugs": {
+    "url": "https://github.com/hhcreativelab-lang/agent-cost-radar/issues"
+  },
+  "homepage": "https://github.com/hhcreativelab-lang/agent-cost-radar#readme",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^2.0.0"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": ">=0.30.0",
+    "openai": ">=4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": { "optional": true },
+    "openai": { "optional": true }
+  }
+}

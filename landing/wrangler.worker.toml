@@ -1,0 +1,45 @@
+# Agent Cost Radar - Cloudflare Worker config (waitlist API)
+#
+# Deploy command (from this directory, NOT from worktree - copy out first):
+#   wrangler deploy --config wrangler.worker.toml
+#
+# Required secrets (set via `wrangler secret put`, never committed):
+#   RESEND_API_KEY   - for confirmation emails (placeholder OK in dev)
+#
+# Required KV namespace (create once, then plug ID below):
+#   wrangler kv:namespace create WAITLIST_KV
+#
+# DO NOT deploy from this worktree - the branch is feature/preview only.
+
+name = "acr-waitlist"
+main = "worker.ts"
+compatibility_date = "2026-05-14"
+compatibility_flags = ["nodejs_compat"]
+
+# Routes:
+#   acr.aimayak.workers.dev/*   (default)
+#   api.acr.aimayak.dev/*       (custom - attach after first deploy)
+
+[vars]
+LANDING_ORIGIN = "https://acr.aimayak.dev"
+
+# KV binding - replace ID with the one returned by `wrangler kv:namespace create`
+[[kv_namespaces]]
+binding = "WAITLIST_KV"
+id = "PLACEHOLDER_KV_NAMESPACE_ID"
+preview_id = "PLACEHOLDER_KV_PREVIEW_ID"
+
+# Observability
+[observability]
+enabled = true
+head_sampling_rate = 1.0
+
+[env.preview]
+name = "acr-waitlist-preview"
+[env.preview.vars]
+LANDING_ORIGIN = "https://preview.acr.aimayak.dev"
+
+[env.production]
+name = "acr-waitlist"
+[env.production.vars]
+LANDING_ORIGIN = "https://acr.aimayak.dev"

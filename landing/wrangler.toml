@@ -1,0 +1,25 @@
+# Agent Cost Radar - Cloudflare Pages config (landing site)
+#
+# Deploy command (from this directory, NOT from worktree - copy out first):
+#   wrangler pages deploy . --project-name=aimayak-acr
+#
+# Or via CI: connect the GitHub repo to a Pages project named "aimayak-acr"
+# and let Cloudflare build from the projects/agent-cost-radar/landing/ directory.
+#
+# DO NOT deploy from this worktree - the branch is feature/preview only.
+
+name = "aimayak-acr"
+compatibility_date = "2026-05-14"
+pages_build_output_dir = "."
+
+# Custom domain to attach via dashboard after first deploy:
+#   acr.aimayak.dev   (production)
+#   preview-*.aimayak-acr.pages.dev  (auto preview branches)
+
+[env.production]
+# Production environment variables (set via dashboard, not committed):
+#   PUBLIC_WAITLIST_ENDPOINT = "https://acr.aimayak.workers.dev/waitlist"
+
+[env.preview]
+# Preview environment variables:
+#   PUBLIC_WAITLIST_ENDPOINT = "https://acr-preview.aimayak.workers.dev/waitlist"

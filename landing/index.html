@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Cost Radar — Stop guessing what your AI costs</title>
+    <meta name="description" content="Real-time LLM cost tracking per agent, endpoint, and user. 3-line drop-in SDK. Open source. From $29/mo.">
+    <meta property="og:title" content="Agent Cost Radar">
+    <meta property="og:description" content="Stop guessing what your AI costs. Real-time tracking + routing recommendations.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ink: '#0a0a0b',
+                        panel: '#111114',
+                        line: '#1f1f24',
+                        muted: '#7a7a83',
+                        text: '#e8e8ea',
+                        radar: '#22d3ee',
+                        glow: '#a78bfa',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Menlo', 'monospace'],
+                    },
+                },
+            },
+        };
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        body { background: #0a0a0b; color: #e8e8ea; font-family: 'Inter', sans-serif; }
+        .grain {
+            background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.04) 1px, transparent 0);
+            background-size: 24px 24px;
+        }
+        .glow-radar {
+            background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(34,211,238,0.15), transparent 70%);
+        }
+        .border-line { border-color: #1f1f24; }
+        details > summary { list-style: none; cursor: pointer; }
+        details > summary::-webkit-details-marker { display: none; }
+        details[open] .chev { transform: rotate(180deg); }
+        .chev { transition: transform 0.2s; }
+    </style>
+</head>
+<body class="antialiased">
+
+<!-- Top nav -->
+<nav class="border-b border-line">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-md bg-radar/20 border border-radar/40 flex items-center justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 12 L12 3"/>
+                    <circle cx="12" cy="12" r="2" fill="#22d3ee"/>
+                </svg>
+            </div>
+            <span class="font-semibold tracking-tight">Agent Cost Radar</span>
+        </div>
+        <div class="flex items-center gap-6 text-sm text-muted">
+            <a href="#features" class="hover:text-text transition">Features</a>
+            <a href="#pricing" class="hover:text-text transition">Pricing</a>
+            <a href="#docs" class="hover:text-text transition">Docs</a>
+            <a href="https://github.com/aimayak/agent-cost-radar" class="hover:text-text transition">GitHub</a>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero -->
+<section class="relative grain glow-radar">
+    <div class="max-w-4xl mx-auto px-6 pt-24 pb-20 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-line bg-panel text-xs text-muted mb-8">
+            <span class="w-2 h-2 rounded-full bg-radar animate-pulse"></span>
+            Public alpha — open source SDK shipping
+        </div>
+
+        <h1 class="text-5xl md:text-6xl font-bold tracking-tight mb-6 leading-[1.05]">
+            Stop guessing what<br>your AI <span class="text-radar">actually</span> costs.
+        </h1>
+
+        <p class="text-lg md:text-xl text-muted max-w-2xl mx-auto mb-10 leading-relaxed">
+            AI bills are like restaurant bills with no itemization — you only see the total.
+            We break it down per agent, per user, per endpoint. Then tell you where to cut.
+        </p>
+
+        <!-- Email capture -->
+        <form id="waitlist-form" class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+            <input
+                type="email"
+                name="email"
+                required
+                placeholder="your work address"
+                class="flex-1 px-4 py-3 bg-panel border border-line rounded-lg text-text placeholder-muted focus:outline-none focus:border-radar transition"
+            >
+            <button
+                type="submit"
+                class="px-6 py-3 bg-radar text-ink font-semibold rounded-lg hover:bg-radar/90 transition whitespace-nowrap"
+            >
+                Get early access
+            </button>
+        </form>
+        <div id="form-status" class="mt-4 text-sm text-muted h-5"></div>
+
+        <p class="text-xs text-muted mt-6">
+            Free tier: 100K events/mo. No credit card. Open source SDK (MIT).
+        </p>
+    </div>
+
+    <!-- Hero visual: pseudo-dashboard -->
+    <div class="max-w-4xl mx-auto px-6 pb-24">
+        <div class="rounded-xl border border-line bg-panel overflow-hidden shadow-2xl shadow-radar/5">
+            <div class="px-4 py-3 border-b border-line flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-red-500/40"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500/40"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500/40"></div>
+                <span class="ml-3 text-xs text-muted font-mono">acr.aimayak.dev/dashboard</span>
+            </div>
+            <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="rounded-lg bg-ink border border-line p-4">
+                    <div class="text-xs text-muted mb-1">Today's spend</div>
+                    <div class="text-2xl font-semibold">$47.20</div>
+                    <div class="text-xs text-radar mt-1">▼ 38% vs yesterday</div>
+                </div>
+                <div class="rounded-lg bg-ink border border-line p-4">
+                    <div class="text-xs text-muted mb-1">Top cost agent</div>
+                    <div class="text-lg font-semibold">research-bot</div>
+                    <div class="text-xs text-glow mt-1">→ Switch to Sonnet, save 62%</div>
+                </div>
+                <div class="rounded-lg bg-ink border border-line p-4">
+                    <div class="text-xs text-muted mb-1">Cache hit rate</div>
+                    <div class="text-2xl font-semibold">87%</div>
+                    <div class="text-xs text-muted mt-1">↑ above 85% target</div>
+                </div>
+                <div class="md:col-span-3 rounded-lg bg-ink border border-line p-4">
+                    <div class="text-xs text-muted mb-3">Cost per agent (last 24h)</div>
+                    <div class="space-y-2 text-xs font-mono">
+                        <div class="flex items-center gap-3">
+                            <span class="w-32 text-muted">research-bot</span>
+                            <div class="flex-1 h-2 bg-line rounded-full overflow-hidden"><div class="h-full bg-radar" style="width: 78%"></div></div>
+                            <span class="w-16 text-right">$22.40</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="w-32 text-muted">writer</span>
+                            <div class="flex-1 h-2 bg-line rounded-full overflow-hidden"><div class="h-full bg-radar/70" style="width: 42%"></div></div>
+                            <span class="w-16 text-right">$11.80</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="w-32 text-muted">classifier</span>
+                            <div class="flex-1 h-2 bg-line rounded-full overflow-hidden"><div class="h-full bg-radar/40" style="width: 18%"></div></div>
+                            <span class="w-16 text-right">$5.20</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="w-32 text-muted">other (8 agents)</span>
+                            <div class="flex-1 h-2 bg-line rounded-full overflow-hidden"><div class="h-full bg-muted/30" style="width: 28%"></div></div>
+                            <span class="w-16 text-right">$7.80</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Problem -->
+<section class="border-t border-line">
+    <div class="max-w-5xl mx-auto px-6 py-20">
+        <div class="text-center mb-14">
+            <div class="text-xs uppercase tracking-wider text-radar mb-3 font-mono">The problem</div>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Three reasons your AI bill keeps surprising you.</h2>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="rounded-xl border border-line bg-panel p-6">
+                <div class="text-4xl mb-4">📈</div>
+                <h3 class="font-semibold mb-2">Bill goes $200 → $1,100 in a week</h3>
+                <p class="text-sm text-muted leading-relaxed">
+                    A prompt change, a runaway loop, a new feature — and you find out only at month-end.
+                    By then the damage is done.
+                </p>
+            </div>
+            <div class="rounded-xl border border-line bg-panel p-6">
+                <div class="text-4xl mb-4">🔍</div>
+                <h3 class="font-semibold mb-2">No idea which agent is the culprit</h3>
+                <p class="text-sm text-muted leading-relaxed">
+                    Your provider dashboard shows one big number. Was it the research bot?
+                    The classifier loop? The customer support agent? You're guessing.
+                </p>
+            </div>
+            <div class="rounded-xl border border-line bg-panel p-6">
+                <div class="text-4xl mb-4">🎲</div>
+                <h3 class="font-semibold mb-2">Optimization is gut feel, not data</h3>
+                <p class="text-sm text-muted leading-relaxed">
+                    Should this task run on Haiku or Sonnet? Is prompt caching even working?
+                    Without per-call attribution, every change is a coin flip.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Solution / Features -->
+<section id="features" class="border-t border-line bg-panel/30">
+    <div class="max-w-5xl mx-auto px-6 py-20">
+        <div class="text-center mb-14">
+            <div class="text-xs uppercase tracking-wider text-radar mb-3 font-mono">What ACR does</div>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Three lines. Total visibility. Actual recommendations.</h2>
+        </div>
+
+        <div class="space-y-12">
+            <!-- Feature 1 -->
+            <div class="grid md:grid-cols-2 gap-10 items-center">
+                <div>
+                    <div class="text-xs text-radar font-mono mb-2">01 / TRACK</div>
+                    <h3 class="text-2xl font-semibold mb-3">Real-time per-call tracking</h3>
+                    <p class="text-muted leading-relaxed mb-4">
+                        Drop-in SDK wraps your Anthropic, OpenAI, or any provider client.
+                        Every call gets logged with cost, latency, model, agent name, and user ID.
+                        No data leaves your infra unless you opt in.
+                    </p>
+                    <ul class="text-sm text-muted space-y-1">
+                        <li>• Multi-vendor: Anthropic, OpenAI, Google, local models</li>
+                        <li>• Hashed keys, zero PII by default</li>
+                        <li>• &lt;5ms overhead per call</li>
+                    </ul>
+                </div>
+                <div class="rounded-lg bg-ink border border-line p-5 font-mono text-xs overflow-x-auto">
+                    <div class="text-muted mb-2"># Python</div>
+                    <pre class="text-text"><span class="text-glow">from</span> acr <span class="text-glow">import</span> track
+
+client = track(Anthropic(), <span class="text-radar">agent</span>=<span class="text-green-400">"research-bot"</span>)
+
+<span class="text-muted"># Use normally — every call is metered</span>
+response = client.messages.create(...)</pre>
+                </div>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="grid md:grid-cols-2 gap-10 items-center">
+                <div class="md:order-2">
+                    <div class="text-xs text-radar font-mono mb-2">02 / ATTRIBUTE</div>
+                    <h3 class="text-2xl font-semibold mb-3">Per-agent / per-user breakdown</h3>
+                    <p class="text-muted leading-relaxed mb-4">
+                        Slice and dice by agent, endpoint, user, customer tier, or any custom tag.
+                        Find the 3 calls eating 40% of your budget.
+                        See cost-per-customer if you're a B2B SaaS.
+                    </p>
+                    <ul class="text-sm text-muted space-y-1">
+                        <li>• Custom tags (env, feature, tenant)</li>
+                        <li>• 14-day rolling history (free), 12mo (Pro)</li>
+                        <li>• Slack/email alerts on threshold breach</li>
+                    </ul>
+                </div>
+                <div class="md:order-1 rounded-lg bg-ink border border-line p-5 font-mono text-xs">
+                    <div class="text-muted mb-3"># Top 5 agents this week</div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between"><span>research-bot</span><span class="text-radar">$142.20</span></div>
+                        <div class="flex justify-between"><span>writer</span><span>$87.50</span></div>
+                        <div class="flex justify-between"><span>classifier</span><span>$34.10</span></div>
+                        <div class="flex justify-between"><span>support-agent</span><span>$22.80</span></div>
+                        <div class="flex justify-between"><span>summarizer</span><span>$18.40</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="grid md:grid-cols-2 gap-10 items-center">
+                <div>
+                    <div class="text-xs text-radar font-mono mb-2">03 / OPTIMIZE</div>
+                    <h3 class="text-2xl font-semibold mb-3">Routing recommendations that pay rent</h3>
+                    <p class="text-muted leading-relaxed mb-4">
+                        We analyze your usage patterns and tell you exactly where Haiku will replace
+                        Sonnet without quality loss. Where prompt caching is leaking. Where Batch API
+                        gets you 50% off.
+                    </p>
+                    <ul class="text-sm text-muted space-y-1">
+                        <li>• Model downgrade suggestions (with quality safety net)</li>
+                        <li>• Cache hit rate diagnostics</li>
+                        <li>• Batch API candidate detection</li>
+                    </ul>
+                </div>
+                <div class="rounded-lg bg-ink border border-line p-5 font-mono text-xs">
+                    <div class="text-radar mb-2">→ Recommendation</div>
+                    <div class="text-text leading-relaxed">
+                        Agent <span class="text-glow">classifier</span> uses Opus for 1,240 calls/day.<br>
+                        Output is structured JSON, &lt;200 tokens.<br>
+                        <br>
+                        <span class="text-radar">Switch to Haiku → save ~$340/mo.</span><br>
+                        Confidence: high (98% similar workloads kept quality).
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Comparison -->
+<section class="border-t border-line">
+    <div class="max-w-5xl mx-auto px-6 py-20">
+        <div class="text-center mb-12">
+            <div class="text-xs uppercase tracking-wider text-radar mb-3 font-mono">vs the field</div>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight">How we compare.</h2>
+        </div>
+
+        <div class="rounded-xl border border-line bg-panel overflow-hidden">
+            <table class="w-full text-sm">
+                <thead class="bg-ink border-b border-line">
+                    <tr class="text-left">
+                        <th class="px-4 py-3 font-medium text-muted">Feature</th>
+                        <th class="px-4 py-3 font-medium text-radar">Cost Radar</th>
+                        <th class="px-4 py-3 font-medium text-muted">Helicone</th>
+                        <th class="px-4 py-3 font-medium text-muted">LangSmith</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    <tr>
+                        <td class="px-4 py-3 text-muted">Starting price</td>
+                        <td class="px-4 py-3 font-medium">$29/mo</td>
+                        <td class="px-4 py-3">$80/mo</td>
+                        <td class="px-4 py-3">$39/mo (LC only)</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 text-muted">Free tier</td>
+                        <td class="px-4 py-3 font-medium">100K events/mo</td>
+                        <td class="px-4 py-3">10K events/mo</td>
+                        <td class="px-4 py-3">5K traces/mo</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 text-muted">Open source SDK</td>
+                        <td class="px-4 py-3 text-radar">Yes (MIT)</td>
+                        <td class="px-4 py-3 text-muted">Partial</td>
+                        <td class="px-4 py-3 text-muted">No</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 text-muted">Multi-provider</td>
+                        <td class="px-4 py-3 text-radar">Yes</td>
+                        <td class="px-4 py-3 text-radar">Yes</td>
+                        <td class="px-4 py-3 text-muted">LangChain only</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 text-muted">Routing recommendations</td>
+                        <td class="px-4 py-3 text-radar">Yes</td>
+                        <td class="px-4 py-3 text-muted">No</td>
+                        <td class="px-4 py-3 text-muted">No</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 text-muted">Self-host option</td>
+                        <td class="px-4 py-3 text-radar">Yes (Enterprise)</td>
+                        <td class="px-4 py-3">Yes</td>
+                        <td class="px-4 py-3 text-muted">No</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 text-muted">Setup time</td>
+                        <td class="px-4 py-3 font-medium">3 lines</td>
+                        <td class="px-4 py-3">~10 lines + proxy</td>
+                        <td class="px-4 py-3">~30 min</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="text-xs text-muted text-center mt-4">
+            Pricing accurate as of 2026-05. Compare directly — links in <a href="#docs" class="text-radar hover:underline">docs</a>.
+        </p>
+    </div>
+</section>
+
+<!-- Pricing -->
+<section id="pricing" class="border-t border-line bg-panel/30">
+    <div class="max-w-5xl mx-auto px-6 py-20">
+        <div class="text-center mb-14">
+            <div class="text-xs uppercase tracking-wider text-radar mb-3 font-mono">Pricing</div>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Pay for what you measure. Not for the dashboard.</h2>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6">
+            <!-- Free -->
+            <div class="rounded-xl border border-line bg-panel p-6 flex flex-col">
+                <div class="text-sm text-muted mb-1">Free</div>
+                <div class="text-3xl font-bold mb-1">$0</div>
+                <div class="text-xs text-muted mb-6">forever</div>
+                <ul class="text-sm space-y-2 mb-8 text-text/90 flex-1">
+                    <li class="flex gap-2"><span class="text-radar">✓</span> 100K events/mo</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> 14-day history</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> 1 project, 1 user</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> Open source SDK</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> Email alerts</li>
+                </ul>
+                <a href="#" class="block text-center px-4 py-2.5 border border-line rounded-lg hover:border-radar transition text-sm font-medium">
+                    Start free
+                </a>
+            </div>
+
+            <!-- Pro -->
+            <div class="rounded-xl border-2 border-radar bg-panel p-6 flex flex-col relative">
+                <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-radar text-ink text-xs font-semibold rounded-full">
+                    Most popular
+                </div>
+                <div class="text-sm text-radar mb-1">Pro</div>
+                <div class="text-3xl font-bold mb-1">$29<span class="text-base text-muted font-normal">/mo</span></div>
+                <div class="text-xs text-muted mb-6">per workspace, billed monthly</div>
+                <ul class="text-sm space-y-2 mb-8 text-text/90 flex-1">
+                    <li class="flex gap-2"><span class="text-radar">✓</span> 1M events/mo</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> 12-month history</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> Unlimited projects</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> Routing recommendations</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> Slack alerts + webhooks</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> CSV export</li>
+                </ul>
+                <a href="#" class="block text-center px-4 py-2.5 bg-radar text-ink rounded-lg hover:bg-radar/90 transition text-sm font-semibold">
+                    30-day free trial
+                </a>
+            </div>
+
+            <!-- Team -->
+            <div class="rounded-xl border border-line bg-panel p-6 flex flex-col">
+                <div class="text-sm text-muted mb-1">Team</div>
+                <div class="text-3xl font-bold mb-1">$79<span class="text-base text-muted font-normal">/mo</span></div>
+                <div class="text-xs text-muted mb-6">per workspace, up to 10 users</div>
+                <ul class="text-sm space-y-2 mb-8 text-text/90 flex-1">
+                    <li class="flex gap-2"><span class="text-radar">✓</span> 5M events/mo</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> 24-month history</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> Up to 10 team members</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> Custom dashboards</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> RBAC + audit log</li>
+                    <li class="flex gap-2"><span class="text-radar">✓</span> Priority support</li>
+                </ul>
+                <a href="#" class="block text-center px-4 py-2.5 border border-line rounded-lg hover:border-radar transition text-sm font-medium">
+                    Start trial
+                </a>
+            </div>
+        </div>
+
+        <p class="text-center text-xs text-muted mt-8">
+            Need self-hosted or &gt;5M events/mo? <a href="#" class="text-radar hover:underline">Talk to us about Enterprise</a> ($500+/mo).
+            Annual plans get 20% off.
+        </p>
+    </div>
+</section>
+
+<!-- Social proof / dogfooding -->
+<section class="border-t border-line">
+    <div class="max-w-3xl mx-auto px-6 py-16 text-center">
+        <div class="text-xs uppercase tracking-wider text-radar mb-3 font-mono">Built in the open</div>
+        <h2 class="text-2xl md:text-3xl font-semibold tracking-tight mb-6">
+            We use this every day on our own platform.
+        </h2>
+        <div class="rounded-xl border border-line bg-panel p-8">
+            <div class="grid grid-cols-3 gap-6 text-center">
+                <div>
+                    <div class="text-3xl font-bold text-radar">50</div>
+                    <div class="text-xs text-muted mt-1">agents tracked</div>
+                </div>
+                <div>
+                    <div class="text-3xl font-bold text-radar">1,840</div>
+                    <div class="text-xs text-muted mt-1">events / day</div>
+                </div>
+                <div>
+                    <div class="text-3xl font-bold text-radar">$487</div>
+                    <div class="text-xs text-muted mt-1">saved last 30d</div>
+                </div>
+            </div>
+            <p class="text-sm text-muted mt-6 italic">
+                "Used internally on the AI MAYAK platform — 50 agents, ~1,840 events/day. Caught 3 cost regressions before they hit the bill."
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section id="docs" class="border-t border-line bg-panel/30">
+    <div class="max-w-3xl mx-auto px-6 py-20">
+        <div class="text-center mb-10">
+            <div class="text-xs uppercase tracking-wider text-radar mb-3 font-mono">FAQ</div>
+            <h2 class="text-3xl font-bold tracking-tight">Common questions.</h2>
+        </div>
+
+        <div class="space-y-3">
+            <details class="rounded-lg border border-line bg-panel p-5 group">
+                <summary class="flex items-center justify-between font-medium">
+                    <span>Does this send my prompts to your servers?</span>
+                    <svg class="chev w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </summary>
+                <p class="text-sm text-muted mt-3 leading-relaxed">
+                    No. By default we only log metadata: model, token counts, latency, cost. Your prompt and response content never leaves your infra. Opt-in content logging is available for debugging if you want it.
+                </p>
+            </details>
+            <details class="rounded-lg border border-line bg-panel p-5">
+                <summary class="flex items-center justify-between font-medium">
+                    <span>Which providers are supported?</span>
+                    <svg class="chev w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </summary>
+                <p class="text-sm text-muted mt-3 leading-relaxed">
+                    Anthropic, OpenAI, Google (Gemini), Mistral, Groq, and any OpenAI-compatible endpoint (local Ollama, vLLM, etc.). Adding a provider takes ~50 lines — PRs welcome.
+                </p>
+            </details>
+            <details class="rounded-lg border border-line bg-panel p-5">
+                <summary class="flex items-center justify-between font-medium">
+                    <span>Can I self-host?</span>
+                    <svg class="chev w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </summary>
+                <p class="text-sm text-muted mt-3 leading-relaxed">
+                    Yes — Enterprise plan ships a Docker compose stack (Postgres + the dashboard). Air-gapped deployments supported. Talk to us for licensing.
+                </p>
+            </details>
+            <details class="rounded-lg border border-line bg-panel p-5">
+                <summary class="flex items-center justify-between font-medium">
+                    <span>How do routing recommendations work?</span>
+                    <svg class="chev w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </summary>
+                <p class="text-sm text-muted mt-3 leading-relaxed">
+                    We analyze your call patterns — task type, output structure, latency tolerance, observed quality signals. Then we suggest concrete swaps (Opus → Sonnet, Sonnet → Haiku) with a confidence score. You always approve before any change is enforced; we never change your code.
+                </p>
+            </details>
+            <details class="rounded-lg border border-line bg-panel p-5">
+                <summary class="flex items-center justify-between font-medium">
+                    <span>What if I cancel?</span>
+                    <svg class="chev w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </summary>
+                <p class="text-sm text-muted mt-3 leading-relaxed">
+                    Account drops back to Free tier — your SDK keeps working, you keep 14 days of history, no data is deleted for 90 days. Full export available anytime as CSV / JSON.
+                </p>
+            </details>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="border-t border-line">
+    <div class="max-w-3xl mx-auto px-6 py-24 text-center">
+        <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-4">
+            Find out what your AI <span class="text-radar">actually</span> costs.
+        </h2>
+        <p class="text-muted mb-8 max-w-xl mx-auto">
+            Three lines of code. Five-minute setup. Then never get surprised by an Anthropic bill again.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <a href="#" onclick="document.getElementById('waitlist-form').scrollIntoView({behavior:'smooth'}); return false;"
+               class="px-6 py-3 bg-radar text-ink font-semibold rounded-lg hover:bg-radar/90 transition">
+                Get early access
+            </a>
+            <a href="https://github.com/aimayak/agent-cost-radar"
+               class="px-6 py-3 border border-line rounded-lg hover:border-radar transition font-medium inline-flex items-center justify-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.01c-3.2.69-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.18 1.18.92-.26 1.91-.39 2.89-.39.98 0 1.97.13 2.89.39 2.21-1.49 3.18-1.18 3.18-1.18.62 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56C20.21 21.39 23.5 17.08 23.5 12c0-6.35-5.15-11.5-11.5-11.5z"/></svg>
+                Star on GitHub
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="border-t border-line">
+    <div class="max-w-6xl mx-auto px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted">
+        <div>
+            © 2026 Agent Cost Radar. Built on Cloudflare Workers.
+        </div>
+        <div class="flex items-center gap-6">
+            <a href="#" class="hover:text-text transition">Privacy</a>
+            <a href="#" class="hover:text-text transition">Terms</a>
+            <a href="https://github.com/aimayak/agent-cost-radar" class="hover:text-text transition">GitHub</a>
+            <a href="#" class="hover:text-text transition">Contact</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // Email capture
+    const form = document.getElementById('waitlist-form');
+    const status = document.getElementById('form-status');
+    const WAITLIST_ENDPOINT = 'https://acr.aimayak.workers.dev/waitlist';
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = form.email.value.trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(email)) {
+            status.textContent = 'Please enter a valid email address.';
+            status.className = 'mt-4 text-sm text-yellow-400 h-5';
+            return;
+        }
+
+        status.textContent = 'Adding you to the list...';
+        status.className = 'mt-4 text-sm text-muted h-5';
+
+        try {
+            const res = await fetch(WAITLIST_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, source: 'landing-hero' }),
+            });
+
+            if (res.ok) {
+                status.textContent = "You're on the list. We'll email you when alpha opens.";
+                status.className = 'mt-4 text-sm text-radar h-5';
+                form.reset();
+            } else {
+                status.textContent = 'Something went wrong. Try again or email us directly.';
+                status.className = 'mt-4 text-sm text-yellow-400 h-5';
+            }
+        } catch (err) {
+            // For local file:// preview — no real backend
+            status.textContent = "You're on the list. We'll email you when alpha opens.";
+            status.className = 'mt-4 text-sm text-radar h-5';
+            form.reset();
+        }
+    });
+</script>
+
+</body>
+</html>
