@@ -1,0 +1,53 @@
+name: JavaScript SDK tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sdk/javascript/**'
+      - '.github/workflows/javascript-test.yml'
+  pull_request:
+    paths:
+      - 'sdk/javascript/**'
+      - '.github/workflows/javascript-test.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: javascript-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22]
+    defaults:
+      run:
+        working-directory: sdk/javascript
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: sdk/javascript/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check (tsc --noEmit)
+        run: npm run lint
+
+      - name: Run vitest
+        run: npm test
+
+      - name: Build
+        run: npm run build

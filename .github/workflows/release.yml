@@ -1,0 +1,119 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  python-publish:
+    name: build and publish python wheel (testpypi)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/python
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: set up python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: install build tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+
+      - name: build wheel and sdist
+        run: python -m build
+
+      - name: validate distribution
+        run: twine check dist/*
+
+      - name: upload distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: sdk/python/dist/
+
+      - name: publish to testpypi (skipped if TEST_PYPI_API_TOKEN not set)
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_API_TOKEN }}
+        run: |
+          if [ -z "${TWINE_PASSWORD}" ]; then
+            echo "TEST_PYPI_API_TOKEN not configured — skipping upload."
+            exit 0
+          fi
+          twine upload --repository-url https://test.pypi.org/legacy/ dist/*
+
+  javascript-publish:
+    name: build and publish javascript package (dry-run)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/javascript
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: set up node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org/
+          cache: npm
+          cache-dependency-path: sdk/javascript/package-lock.json
+
+      - name: install dependencies
+        run: npm ci
+
+      - name: type check
+        run: npm run lint
+
+      - name: run tests
+        run: npm test
+
+      - name: build distribution
+        run: npm run build
+
+      - name: npm publish dry-run
+        run: npm publish --dry-run --access public
+
+      - name: pack tarball
+        run: npm pack
+
+      - name: upload tarball as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: javascript-tarball
+          path: sdk/javascript/*.tgz
+
+  github-release:
+    name: github release notes
+    runs-on: ubuntu-latest
+    needs: [python-publish, javascript-publish]
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: create github release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
