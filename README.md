@@ -30,4 +30,4 @@ const anthropic = acr.instrument(new Anthropic());
 
 🟡 Beta — Week 1 of public development. Show HN coming Day 16.
 
-[Landing](https://aimayak-acr.pages.dev) | [Docs](./sdk/API.md) | [License: MIT](./LICENSE)
+[Landing](https://aimayak-acr.pages.dev) | [Docs](https://aimayak-acr-docs.pages.dev) | [API spec](./sdk/API.md) | [License: MIT](./LICENSE)
