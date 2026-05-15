@@ -1,0 +1,22 @@
+{
+  "name": "acr-docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent Cost Radar — documentation site (Astro + Starlight, deploys to CF Pages)",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.39.2",
+    "astro": "^6.3.3",
+    "sharp": "^0.33.5"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}
