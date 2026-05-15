@@ -1,0 +1,12 @@
+# Default owner — every PR requires review from this account.
+* @hhcreativelab-lang
+
+# Workflow + meta files
+/.github/                 @hhcreativelab-lang
+
+# SDKs
+/sdk/python/              @hhcreativelab-lang
+/sdk/javascript/          @hhcreativelab-lang
+
+# Landing site + worker
+/landing/                 @hhcreativelab-lang
